@@ -38,7 +38,7 @@ The app uses a **publishable** Supabase API key plus each user's access token. I
 
 ## Run locally
 
-Requirements: Node.js 22+ and npm.
+Requirements: Node.js 22.6.0+ and npm.
 
 ```bash
 git clone https://github.com/Chetan-code-lrca/Fit-Match_AI.git
