@@ -29,14 +29,23 @@ export async function addUserWardrobeItem(item: WardrobeItem, accessToken: strin
 }
 
 export async function deleteUserWardrobeItem(id: string, accessToken: string, userId: string): Promise<void> {
+  const scopedQuery = "wardrobe_items?select=item&user_id=eq." +
+    encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id);
+  // Read paths first. If Storage fails, the database row remains available so
+  // a retry can still discover and clean up the same private objects.
+  const lookup = await databaseRequest(scopedQuery, accessToken);
+  if (!lookup.ok) throw new Error("Unable to prepare this wardrobe item for deletion.");
+  const rows = await lookup.json() as Array<{ item: WardrobeItem }>;
+  if (rows.length === 0) return;
+
+  const paths = rows.flatMap(({ item }) => [item.imageUrl, item.extractedItemImage])
+    .filter((value): value is string => typeof value === "string" && value.startsWith(userId + "/"));
+  await removePrivateImages(accessToken, paths);
+
   const response = await databaseRequest(
-    "wardrobe_items?select=item&user_id=eq." + encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id),
+    "wardrobe_items?user_id=eq." + encodeURIComponent(userId) + "&id=eq." + encodeURIComponent(id),
     accessToken,
-    { method: "DELETE", headers: { Prefer: "return=representation" } },
+    { method: "DELETE", headers: { Prefer: "return=minimal" } },
   );
   if (!response.ok) throw new Error("Unable to remove this wardrobe item.");
-  const rows = await response.json() as Array<{ item: WardrobeItem }>;
-  const paths = rows.flatMap(({ item }) => [item.imageUrl, item.extractedItemImage])
-    .filter((value): value is string => Boolean(value) && value!.startsWith(userId + "/"));
-  await removePrivateImages(accessToken, paths);
 }
