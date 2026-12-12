@@ -34,15 +34,21 @@ export async function supabaseAuthRequest(path: string, init: RequestInit = {}):
   });
 }
 
-export async function verifyAccessToken(accessToken: string) {
+export type VerifiedSupabaseUser = { id: string; email?: string };
+
+export async function verifyAccessToken(accessToken: string): Promise<VerifiedSupabaseUser | null> {
   if (!accessToken) return null;
   try {
     const response = await supabaseAuthRequest("/auth/v1/user", {
       headers: { Authorization: "Bearer " + accessToken },
     });
     if (!response.ok) return null;
-    const user = await response.json() as { id?: string; email?: string };
-    return typeof user.id === "string" ? user : null;
+    const user = await response.json() as { id?: unknown; email?: unknown };
+    if (typeof user.id !== "string" || user.id.length === 0) return null;
+    return {
+      id: user.id,
+      ...(typeof user.email === "string" ? { email: user.email } : {}),
+    };
   } catch {
     return null;
   }
