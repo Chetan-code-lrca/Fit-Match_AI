@@ -73,6 +73,20 @@ test("database migration enforces account and private-object ownership", () => {
   assert.ok(migration.includes("delete_my_fitmatch_account"));
 });
 
+test("wardrobe deletion preserves image paths until private storage cleanup succeeds", () => {
+  const lookupIndex = wardrobeStore.indexOf('databaseRequest(scopedQuery, accessToken)');
+  const storageIndex = wardrobeStore.indexOf('await removePrivateImages(accessToken, paths)');
+  const deleteIndex = wardrobeStore.lastIndexOf('method: "DELETE"');
+  assert.ok(lookupIndex >= 0);
+  assert.ok(storageIndex > lookupIndex);
+  assert.ok(deleteIndex > storageIndex);
+});
+
+test("Node engine supports the built-in TypeScript stripping test runner", async () => {
+  const packageJson = JSON.parse(await read("package.json"));
+  assert.equal(packageJson.engines.node, ">=22.6.0");
+});
+
 test("private routes authenticate, validate and rate-limit requests", () => {
   assert.ok(wardrobeRoute.includes("getCurrentSession"));
   assert.ok(wardrobeRoute.includes("isSameOriginMutation"));
